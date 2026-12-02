@@ -20,4 +20,4 @@ namespace NanoRBCompiler.Scanner
             return $"⟨Token: {Codigo,-3} | Lexema: \"{Lexema}\" | Posición: L{Linea}:C{Columna}⟩";
         }
     }
-}
+}

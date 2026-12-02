@@ -13,11 +13,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\gaboc\\Downloads\\proyecto-automatas-main\\Scanner\\Scanner.csproj",
+      "projectUniqueName": "C:\\Users\\gaboc\\Downloads\\nanorb-compilador-completo\\Scanner\\Scanner.csproj",
       "projectName": "Scanner",
-      "projectPath": "C:\\Users\\gaboc\\Downloads\\proyecto-automatas-main\\Scanner\\Scanner.csproj",
+      "projectPath": "C:\\Users\\gaboc\\Downloads\\nanorb-compilador-completo\\Scanner\\Scanner.csproj",
       "packagesPath": "C:\\Users\\gaboc\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\gaboc\\Downloads\\proyecto-automatas-main\\Scanner\\obj\\",
+      "outputPath": "C:\\Users\\gaboc\\Downloads\\nanorb-compilador-completo\\Scanner\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\gaboc\\AppData\\Roaming\\NuGet\\NuGet.Config"

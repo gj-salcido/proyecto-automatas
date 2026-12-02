@@ -1,0 +1,16 @@
+start
+  # Declaración de variables
+  whole contador
+  dec total
+
+  contador = 1
+  total = 0.5
+
+  while contador <= 5
+    total = total + 1.5
+    contador = contador + 1
+  end
+
+  total = 10
+  puts total
+finish
