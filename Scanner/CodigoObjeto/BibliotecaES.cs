@@ -125,14 +125,43 @@ PR_POS:
     ret
 PRINT_REAL endp
 
-; READ_INT: lee un entero con signo del teclado (termina con Enter). Resultado en AX
+; ACUM_DIGITO: BX = BX*10 + digito ASCII que esta en AL. CF=1 si el resultado pasa de 32768
+ACUM_DIGITO proc
+    push dx
+    push si
+    sub al, '0'
+    xor ah, ah
+    mov si, ax
+    mov ax, bx
+    mov dx, 10
+    mul dx
+    jc AD_FUERA
+    add ax, si
+    jc AD_FUERA
+    cmp ax, 8000h
+    ja AD_FUERA
+    mov bx, ax
+    clc
+    jmp AD_FIN
+AD_FUERA:
+    stc
+AD_FIN:
+    pop si
+    pop dx
+    ret
+ACUM_DIGITO endp
+
+; READ_INT: lee un entero de -32768 a 32767 (termina con Enter). Resultado en AX
+; Si la entrada es invalida muestra un error y la vuelve a pedir
 READ_INT proc
     push bx
     push cx
     push dx
-    push si
-    xor bx, bx
-    xor cx, cx
+    push di
+RI_START:
+    xor bx, bx              ; acumulador
+    xor cx, cx              ; 1 = negativo
+    xor di, di              ; 0 = inicio, 1 = signo, 2 = digitos
 RI_LOOP:
     mov ah, 01h
     int 21h
@@ -140,47 +169,66 @@ RI_LOOP:
     je RI_FIN
     cmp al, '-'
     jne RI_DIG
+    cmp di, 0               ; el signo solo va al principio
+    jne RI_MALO
     mov cx, 1
+    mov di, 1
     jmp RI_LOOP
 RI_DIG:
     cmp al, '0'
-    jb RI_LOOP
+    jb RI_MALO
     cmp al, '9'
-    ja RI_LOOP
-    sub al, '0'
-    xor ah, ah
-    mov si, ax
-    mov ax, bx
-    mov dx, 10
-    mul dx
-    add ax, si
-    mov bx, ax
+    ja RI_MALO
+    mov di, 2
+    call ACUM_DIGITO
+    jc RI_MALO
     jmp RI_LOOP
 RI_FIN:
+    cmp di, 2               ; debe haber al menos un digito
+    jne RI_ERROR
+    cmp bx, 8000h           ; 32768 solo es valido con signo negativo
+    jne RI_OK
+    test cx, cx
+    jz RI_ERROR
+RI_OK:
     mov dl, 0Ah
     call PRINT_CHAR
     mov ax, bx
     test cx, cx
     jz RI_RET
     neg ax
+    jmp RI_RET
+RI_MALO:                    ; descarta el resto de la linea
+    mov ah, 01h
+    int 21h
+    cmp al, 0Dh
+    jne RI_MALO
+RI_ERROR:
+    mov dl, 0Ah
+    call PRINT_CHAR
+    mov dx, offset err_int
+    call PRINT_STR
+    call PRINT_NL
+    jmp RI_START
 RI_RET:
-    pop si
+    pop di
     pop dx
     pop cx
     pop bx
     ret
 READ_INT endp
 
-; READ_REAL: lee un real (ej. -12.5) y lo devuelve en AX escalado x10. Solo guarda 1 decimal
+; READ_REAL: lee un real de -3276.8 a 3276.7 y lo devuelve en AX escalado x10
+; Exige punto y al menos un decimal; los decimales extra se ignoran
 READ_REAL proc
     push bx
     push cx
     push dx
-    push si
     push di
-    xor bx, bx
-    xor cx, cx
-    xor di, di
+RR_START:
+    xor bx, bx              ; acumulador
+    xor cx, cx              ; 1 = negativo
+    xor di, di              ; 0 = inicio, 1 = signo, 2 = enteros, 3 = punto, 4 = decimal
 RR_LOOP:
     mov ah, 01h
     int 21h
@@ -188,49 +236,64 @@ RR_LOOP:
     je RR_FIN
     cmp al, '-'
     jne RR_PTO
+    cmp di, 0
+    jne RR_MALO
     mov cx, 1
+    mov di, 1
     jmp RR_LOOP
 RR_PTO:
     cmp al, '.'
     jne RR_DIG
-    cmp di, 0
-    jne RR_LOOP
-    mov di, 1
+    cmp di, 2               ; el punto solo va despues de la parte entera
+    jne RR_MALO
+    mov di, 3
     jmp RR_LOOP
 RR_DIG:
     cmp al, '0'
-    jb RR_LOOP
+    jb RR_MALO
     cmp al, '9'
-    ja RR_LOOP
-    cmp di, 2
+    ja RR_MALO
+    cmp di, 4               ; ya se guardo el decimal: se ignora el resto
     je RR_LOOP
-    sub al, '0'
-    xor ah, ah
-    mov si, ax
-    mov ax, bx
-    mov dx, 10
-    mul dx
-    add ax, si
-    mov bx, ax
-    cmp di, 1
-    jne RR_LOOP
+    cmp di, 3
+    je RR_DECIMAL
     mov di, 2
+    jmp RR_SUMA
+RR_DECIMAL:
+    mov di, 4
+RR_SUMA:
+    call ACUM_DIGITO
+    jc RR_MALO
     jmp RR_LOOP
 RR_FIN:
+    cmp di, 4
+    jne RR_ERROR
+    cmp bx, 8000h
+    jne RR_OK
+    test cx, cx
+    jz RR_ERROR
+RR_OK:
     mov dl, 0Ah
     call PRINT_CHAR
     mov ax, bx
-    cmp di, 2
-    je RR_SIGNO
-    mov dx, 10
-    mul dx
-RR_SIGNO:
     test cx, cx
     jz RR_RET
     neg ax
+    jmp RR_RET
+RR_MALO:
+    mov ah, 01h
+    int 21h
+    cmp al, 0Dh
+    jne RR_MALO
+RR_ERROR:
+    mov dl, 0Ah
+    call PRINT_CHAR
+    mov dx, offset err_real
+    call PRINT_STR
+    call PRINT_NL
+    jmp RR_START
 RR_RET:
     pop di
-    pop si
     pop dx
     pop cx
     pop bx

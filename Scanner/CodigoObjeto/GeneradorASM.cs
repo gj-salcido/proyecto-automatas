@@ -162,6 +162,14 @@ namespace NanoRBCompiler.CodigoObjeto
                 }
             }
 
+            // mensajes de error que usan READ_INT y READ_REAL (la biblioteca siempre se incluye)
+            sb.AppendLine("    ; --- mensajes de validacion de entrada ---");
+            const string errorEntero = "Error: ingrese un entero entre -32768 y 32767";
+            const string errorReal = "Error: ingrese un real con punto, entre -3276.8 y 3276.7";
+            sb.AppendLine($"    {"err_int",-14} db {CadenaADb(errorEntero)}");
+            sb.AppendLine($"    {"err_real",-14} db {CadenaADb(errorReal)}");
+            offset += CuentaBytes(errorEntero) + 1 + CuentaBytes(errorReal) + 1;
+
             bytes = offset;
             return sb.ToString();
         }
@@ -286,10 +294,10 @@ namespace NanoRBCompiler.CodigoObjeto
                 case Op.Resta: Aditiva(q, "sub"); break;
                 case Op.Mult: Multiplicacion(q); break;
                 case Op.Div: Division(q); break;
-                case "<": case "<=": case ">": case ">=": case "==": case "!=":
+                case "<": case "<=": case ">": case ">=": case Op.Igual: case Op.Distinto:
                     Relacional(q); break;
                 case Op.IfFalse: IfFalse(q); break;
-                case Op.Goto: I($"jmp {q.Arg1}"); break;
+                case Op.Goto: I($"jmp {q.Resultado}"); break;
                 case Op.Label: Etiqueta(q.Arg1); break;
                 case Op.Read: Lectura(q); break;
                 case Op.Print: Impresion(q); break;
@@ -316,7 +324,7 @@ namespace NanoRBCompiler.CodigoObjeto
             }
         }
 
-        // (int2float, a, _, t):  a x 10
+        // (int2real, a, _, t):  a x 10
         private void IntAReal(Cuadruplo q)
         {
             string t = Memoria(q.Resultado);
@@ -383,8 +391,8 @@ namespace NanoRBCompiler.CodigoObjeto
 
         private static string SaltoCondicional(string op) => op switch
         {
-            "==" => "je",
-            "!=" => "jne",
+            Op.Igual => "je",
+            Op.Distinto => "jne",
             "<" => "jl",
             "<=" => "jle",
             ">" => "jg",
@@ -410,14 +418,14 @@ namespace NanoRBCompiler.CodigoObjeto
             Etiqueta($"finc{k}");
         }
 
-        // (if_false, t, L, _):  salto largo seguro (jne corto + jmp)
+        // (if_false, t, _, L):  salto largo seguro (jne corto + jmp)
         private void IfFalse(Cuadruplo q)
         {
             _k++;
             int k = _k;
             I($"cmp {Memoria(q.Arg1)}, 0");
             I($"jne sigue{k}");
-            I($"jmp {q.Arg2}");
+            I($"jmp {q.Resultado}");
             Etiqueta($"sigue{k}");
         }
 

@@ -71,7 +71,7 @@ namespace NanoRBCompiler.Cuadruplos
             throw new InvalidOperationException($"La variable '{nombre}' no está declarada: no se debe generar código con errores semánticos.");
         }
 
-        /// <summary>Promoción whole -> dec: (int2float, lugar, _, tN).</summary>
+        /// <summary>Promoción whole -> dec: (int2real, lugar, _, tN).</summary>
         private string Promover(string lugar, int linea)
         {
             string t = NuevoTemporal(TipoDato.Dec);
@@ -161,11 +161,11 @@ namespace NanoRBCompiler.Cuadruplos
 
             Emitir(Op.Label, etiquetaInicio, Cuadruplo.Vacio, Cuadruplo.Vacio, ciclo.Linea);
             string cond = GenerarCondicion((NodoCondicion)ciclo.Condicion);
-            Emitir(Op.IfFalse, cond, etiquetaFin, Cuadruplo.Vacio, ciclo.Linea);
+            Emitir(Op.IfFalse, cond, Cuadruplo.Vacio, etiquetaFin, ciclo.Linea);
 
             foreach (var inst in ciclo.Cuerpo) GenerarInstruccion(inst);
 
-            Emitir(Op.Goto, etiquetaInicio, Cuadruplo.Vacio, Cuadruplo.Vacio, ciclo.Linea);
+            Emitir(Op.Goto, Cuadruplo.Vacio, Cuadruplo.Vacio, etiquetaInicio, ciclo.Linea);
             Emitir(Op.Label, etiquetaFin, Cuadruplo.Vacio, Cuadruplo.Vacio, ciclo.Linea);
         }
 
@@ -178,7 +178,7 @@ namespace NanoRBCompiler.Cuadruplos
 
             string cond = GenerarCondicion((NodoCondicion)nodoIf.Condicion);
             string etiquetaSiguiente = NuevaEtiqueta();
-            Emitir(Op.IfFalse, cond, etiquetaSiguiente, Cuadruplo.Vacio, nodoIf.Linea);
+            Emitir(Op.IfFalse, cond, Cuadruplo.Vacio, etiquetaSiguiente, nodoIf.Linea);
 
             foreach (var inst in nodoIf.Cuerpo) GenerarInstruccion(inst);
 
@@ -188,7 +188,7 @@ namespace NanoRBCompiler.Cuadruplos
             }
             else
             {
-                Emitir(Op.Goto, etiquetaFin!, Cuadruplo.Vacio, Cuadruplo.Vacio, nodoIf.Linea);
+                Emitir(Op.Goto, Cuadruplo.Vacio, Cuadruplo.Vacio, etiquetaFin!, nodoIf.Linea);
                 Emitir(Op.Label, etiquetaSiguiente, Cuadruplo.Vacio, Cuadruplo.Vacio, nodoIf.Linea);
 
                 if (nodoIf.Alternativa is NodoEstructuraControl elsif)
@@ -250,7 +250,13 @@ namespace NanoRBCompiler.Cuadruplos
             }
 
             string t = NuevoTemporal(TipoDato.Whole);
-            Emitir(cond.OperadorRelacional, izq, der, t, cond.Linea);
+            string operador = cond.OperadorRelacional switch
+            {
+                "==" => Op.Igual,
+                "!=" => Op.Distinto,
+                _ => cond.OperadorRelacional
+            };
+            Emitir(operador, izq, der, t, cond.Linea);
             return t;
         }
     }

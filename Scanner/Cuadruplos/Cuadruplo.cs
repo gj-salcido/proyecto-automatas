@@ -8,14 +8,16 @@ namespace NanoRBCompiler.Cuadruplos
     /// <summary>Operadores del código intermedio (Fase 4). Los relacionales usan su propio símbolo.</summary>
     public static class Op
     {
-        public const string Asigna = "=";
+        public const string Asigna = ":=";
         public const string Suma = "+";
         public const string Resta = "-";
         public const string Mult = "*";
         public const string Div = "/";
-        public const string IntAReal = "int2float";   // promoción whole -> dec
-        public const string IfFalse = "if_false";     // (if_false, temporal, etiqueta, _)
-        public const string Goto = "goto";            // (goto, etiqueta, _, _)
+        public const string Igual = "=";             // == en el código fuente
+        public const string Distinto = "<>";         // != en el código fuente
+        public const string IntAReal = "int2real";    // promoción whole -> dec
+        public const string IfFalse = "if_false";     // (if_false, temporal, _, etiqueta)
+        public const string Goto = "goto";            // (goto, _, _, etiqueta)
         public const string Label = "label";          // (label, etiqueta, _, _)
         public const string Read = "read";            // (read, _, _, variable)   <- gets
         public const string Print = "print";          // (print, elemento, _, _)  <- un elemento de puts

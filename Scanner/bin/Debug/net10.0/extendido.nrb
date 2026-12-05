@@ -1,0 +1,32 @@
+start
+  # Programa extendido: gets, puts con lista, if/elsif/else, while,
+  # operadores aritméticos, paréntesis y promoción whole -> dec
+  whole a
+  whole b
+  dec x
+  dec y
+
+  puts "Escribe un entero: "
+  gets a
+  puts "Escribe un real: "
+  gets x
+
+  b = (a + 3) * 2 - a / 2
+  y = x * 2 + a
+  puts "b = ", b
+  puts "y = ", y
+
+  if a < 0
+    puts "negativo"
+  elsif a == 0
+    puts "cero"
+  else
+    puts "positivo"
+  end
+
+  while a > 0
+    a = a - 1
+    x = x / 2.0
+  end
+  puts "x final = ", x
+finish
